@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Task } from '../context/TaskContext';
 import { useTasks } from '../context/TaskContext';
+import ConfirmModal from './ConfirmModal';
 
 interface TaskListProps {
   tasks: Task[];
@@ -9,68 +10,126 @@ interface TaskListProps {
 
 const TaskList: React.FC<TaskListProps> = ({ tasks, categoryName }) => {
   const { toggleTask, deleteTask } = useTasks();
+  const [modalOpen, setModalOpen] = useState(false);
+  const [taskToDelete, setTaskToDelete] = useState<{
+    id: string;
+    text: string;
+  } | null>(null);
+
+  const handleDeleteClick = (taskId: string, taskText: string) => {
+    setTaskToDelete({ id: taskId, text: taskText });
+    setModalOpen(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (taskToDelete) {
+      deleteTask(taskToDelete.id);
+      setModalOpen(false);
+      setTaskToDelete(null);
+    }
+  };
+
+  const handleCancelDelete = () => {
+    setModalOpen(false);
+    setTaskToDelete(null);
+  };
 
   const completedTasks = tasks.filter(task => task.completed);
   const pendingTasks = tasks.filter(task => !task.completed);
 
   return (
-    <div className="task-list">
+    <>
       {pendingTasks.length > 0 && (
         <div className="tasks-section">
-          <h4>Tarefas Pendentes ({pendingTasks.length})</h4>
-          <ul className="tasks">
+          <div className="section-header">
+            <h4 className="section-title">Tarefas Pendentes</h4>
+            <span className="task-count">{pendingTasks.length}</span>
+          </div>
+          <div className="task-items">
             {pendingTasks.map((task) => (
-              <li key={task.id} className="task-item">
-                <label className="task-label">
-                  <input
-                    type="checkbox"
-                    checked={task.completed}
-                    onChange={() => toggleTask(task.id)}
-                    className="task-checkbox"
-                  />
-                  <span className="task-text">{task.text}</span>
-                </label>
-                <button
-                  onClick={() => deleteTask(task.id)}
-                  className="btn btn-danger btn-xs"
-                  aria-label={`Excluir tarefa ${task.text}`}
-                >
-                  ×
-                </button>
-              </li>
+              <div key={task.id} className="task-item">
+                <div 
+                  className={`task-checkbox ${task.completed ? 'checked' : ''}`}
+                  onClick={() => toggleTask(task.id)}
+                  role="checkbox"
+                  aria-checked={task.completed}
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleTask(task.id);
+                    }
+                  }}
+                />
+                <span className="task-text">{task.text}</span>
+                <div className="task-actions">
+                  <button
+                    onClick={() => handleDeleteClick(task.id, task.text)}
+                    className="btn btn-danger btn-xs btn-icon"
+                    aria-label={`Excluir tarefa "${task.text}"`}
+                    title="Excluir tarefa"
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
             ))}
-          </ul>
+          </div>
         </div>
       )}
 
       {completedTasks.length > 0 && (
-        <div className="tasks-section completed">
-          <h4>Tarefas Concluídas ({completedTasks.length})</h4>
-          <ul className="tasks">
+        <div className="tasks-section">
+          <div className="section-header">
+            <h4 className="section-title">Tarefas Concluídas</h4>
+            <span className="task-count">{completedTasks.length}</span>
+          </div>
+          <div className="task-items">
             {completedTasks.map((task) => (
-              <li key={task.id} className="task-item completed">
-                <label className="task-label">
-                  <input
-                    type="checkbox"
-                    checked={task.completed}
-                    onChange={() => toggleTask(task.id)}
-                    className="task-checkbox"
-                  />
-                  <span className="task-text completed">{task.text}</span>
-                </label>
-                <button
-                  onClick={() => deleteTask(task.id)}
-                  className="btn btn-danger btn-xs"
-                  aria-label={`Excluir tarefa ${task.text}`}
-                >
-                  ×
-                </button>
-              </li>
+              <div key={task.id} className="task-item completed">
+                <div 
+                  className="task-checkbox checked"
+                  onClick={() => toggleTask(task.id)}
+                  role="checkbox"
+                  aria-checked={task.completed}
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleTask(task.id);
+                    }
+                  }}
+                />
+                <span className="task-text completed">{task.text}</span>
+                <div className="task-actions">
+                  <button
+                    onClick={() => handleDeleteClick(task.id, task.text)}
+                    className="btn btn-danger btn-xs btn-icon"
+                    aria-label={`Excluir tarefa "${task.text}"`}
+                    title="Excluir tarefa"
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
             ))}
-          </ul>
+          </div>
         </div>
       )}
-    </div>
+
+      <ConfirmModal
+        isOpen={modalOpen}
+        title="Excluir Tarefa"
+        message={
+          taskToDelete
+            ? `Tem certeza que deseja excluir a tarefa "${taskToDelete.text}"? Esta ação não pode ser desfeita.`
+            : ''
+        }
+        onConfirm={handleConfirmDelete}
+        onCancel={handleCancelDelete}
+        confirmText="Sim, excluir tarefa"
+      />
+    </>
   );
 };
 
